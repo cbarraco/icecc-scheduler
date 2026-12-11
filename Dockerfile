@@ -30,5 +30,5 @@ EXPOSE 8765/udp
 ENTRYPOINT ["icecc-scheduler"]
 CMD ["--port", "8765", "-vvv"]
 
-HEALTHCHECK --interval=5m --timeout=3s \
+HEALTHCHECK --interval=30s --timeout=3s --start-period=5s --retries=3 \
     CMD pgrep -x icecc-scheduler || exit 1
