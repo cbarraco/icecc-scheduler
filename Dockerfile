@@ -1,13 +1,23 @@
-FROM ubuntu
+FROM ubuntu:24.04
 
-LABEL maintainer="Carlo Barraco <carlobarraco@gmail.com>"
-LABEL author="Carlo Barraco <carlobarraco@gmail.com>"
-LABEL description="An icecream scheduler image based on the latest Ubuntu"
+LABEL org.opencontainers.image.title="icecc-scheduler" \
+      org.opencontainers.image.description="An icecream scheduler image based on Ubuntu" \
+      org.opencontainers.image.authors="Carlo Barraco <carlobarraco@gmail.com>" \
+      org.opencontainers.image.source="https://github.com/cbarraco/icecc-scheduler" \
+      org.opencontainers.image.licenses="Apache-2.0"
 
 ENV LANG=en_US.utf8
-ENV DEBIAN_FRONTEND=noninteractive
 
-RUN apt-get update && apt-get install -y icecc && \
+# The icecc package pulls in a full C++ toolchain we don't need for the
+# scheduler, so extract just the scheduler binary from the .deb instead.
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        liblzo2-2 libzstd1 libcap-ng0 libstdc++6 && \
+    apt-get download icecc && \
+    dpkg-deb -x icecc_*.deb /tmp/icecc && \
+    mv /tmp/icecc/usr/sbin/icecc-scheduler /usr/sbin/icecc-scheduler && \
+    chmod 755 /usr/sbin/icecc-scheduler && \
+    rm -rf /tmp/icecc icecc_*.deb && \
     apt-get autoclean && \
     rm -rf \
         /var/lib/apt/lists/* \
@@ -17,7 +27,8 @@ RUN apt-get update && apt-get install -y icecc && \
 EXPOSE 8765/tcp
 EXPOSE 8765/udp
 
-ENTRYPOINT icecc-scheduler --port 8765 -vvv
+ENTRYPOINT ["icecc-scheduler"]
+CMD ["--port", "8765", "-vvv"]
 
 HEALTHCHECK --interval=5m --timeout=3s \
-    CMD curl -f http://0.0.0.0:8765/ || exit 1
+    CMD pgrep -x icecc-scheduler || exit 1

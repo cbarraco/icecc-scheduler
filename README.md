@@ -9,3 +9,12 @@ You can use this command to pull the container from Docker Hub and run it:
     docker run -it --net=host -d --restart=unless-stopped cbarraco/icecc-scheduler
 ```
 I've had the best luck using --net=host but you might be able to get it to work using a bridge network.
+
+## Customizing Options
+
+The scheduler runs as the container entrypoint, so you can override its options by
+passing arguments after the image name:
+
+```bash
+docker run -d --net=host cbarraco/icecc-scheduler --port 8765 -vv
+```
